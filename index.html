@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analisi del Testo · Corso IA</title>
+<style>
+  :root {
+    --bg: #1B2A4A;
+    --card: #243447;
+    --card-light: #2C3E54;
+    --teal: #00897B;
+    --teal-light: #1FA89A;
+    --amber: #F59E0B;
+    --orange: #F97316;
+    --white: #FFFFFF;
+    --gray: #94A3B8;
+    --border: #334155;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Trebuchet MS', 'Calibri', sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .eyebrow {
+    color: var(--teal-light);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    color: var(--gray);
+    font-size: 14px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--teal-light);
+    margin-bottom: 10px;
+  }
+
+  select {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--card-light);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--white);
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 16px;
+    cursor: pointer;
+  }
+
+  select:focus {
+    outline: 2px solid var(--teal-light);
+    outline-offset: 1px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    padding: 14px;
+    background: var(--card-light);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--white);
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  textarea:focus {
+    outline: 2px solid var(--teal-light);
+    outline-offset: 1px;
+  }
+
+  textarea::placeholder { color: var(--gray); }
+
+  .hint {
+    font-size: 12px;
+    color: var(--gray);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  button {
+    width: 100%;
+    padding: 14px;
+    background: var(--orange);
+    border: none;
+    border-radius: 6px;
+    color: var(--white);
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.15s ease;
+  }
+
+  button:hover:not(:disabled) { background: #ea580c; }
+  button:disabled { background: var(--border); cursor: not-allowed; opacity: 0.6; }
+
+  button:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 2px;
+  }
+
+  .results {
+    display: none;
+    margin-top: 24px;
+  }
+
+  .results.visible { display: block; }
+
+  .pass {
+    background: var(--card);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .pass-header {
+    padding: 12px 18px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+
+  .pass-1 .pass-header { background: var(--teal); }
+  .pass-2 .pass-header { background: var(--orange); }
+
+  .pass-body {
+    padding: 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+
+  .pass-body strong { color: var(--amber); }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 30px;
+    color: var(--gray);
+  }
+
+  .loading.visible { display: block; }
+
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--teal-light);
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error {
+    display: none;
+    background: rgba(220, 38, 38, 0.15);
+    border: 1px solid #dc2626;
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #fca5a5;
+    margin-top: 16px;
+    line-height: 1.5;
+  }
+
+  .error.visible { display: block; }
+
+  .self-check {
+    background: var(--card);
+    border: 1px solid var(--amber);
+    border-radius: 10px;
+    padding: 18px;
+    margin-top: 24px;
+  }
+
+  .self-check-title {
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .self-check p {
+    font-size: 13px;
+    color: var(--gray);
+    line-height: 1.6;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 40px;
+    color: var(--gray);
+    font-size: 12px;
+  }
+
+  .setup-banner {
+    background: var(--card);
+    border: 1px solid var(--teal);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .setup-banner.hidden { display: none; }
+
+  .setup-banner input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--card-light);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--white);
+    font-family: monospace;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .setup-banner a { color: var(--teal-light); text-decoration: underline; }
+
+  .setup-steps {
+    margin: 10px 0 12px 0;
+    padding-left: 20px;
+  }
+
+  .setup-steps li {
+    margin-bottom: 6px;
+    line-height: 1.5;
+  }
+
+  .security-note {
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: rgba(245, 158, 11, 0.08);
+    border-left: 3px solid var(--amber);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--gray);
+    line-height: 1.5;
+  }
+
+  .security-note strong { color: var(--amber); }
+
+  .or-divider {
+    text-align: center;
+    margin: 18px 0;
+    position: relative;
+    color: var(--gray);
+    font-size: 12px;
+  }
+
+  .or-divider::before, .or-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 42%;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .or-divider::before { left: 0; }
+  .or-divider::after { right: 0; }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--teal-light);
+    background: rgba(0, 137, 123, 0.06);
+  }
+
+  .upload-zone.has-image {
+    cursor: default;
+    padding: 14px;
+  }
+
+  .upload-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+
+  .upload-hint {
+    color: var(--gray);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  .image-grid {
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .image-grid.visible { display: grid; }
+
+  .thumb {
+    position: relative;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--card-light);
+    border: 1px solid var(--border);
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .thumb .thumb-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.65);
+    color: var(--white);
+    border: none;
+    font-size: 13px;
+    line-height: 22px;
+    text-align: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .thumb .thumb-remove:hover { background: #dc2626; }
+
+  .thumb .thumb-order {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    background: rgba(0,0,0,0.65);
+    color: var(--white);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .add-more-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 90px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    color: var(--gray);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .add-more-tile:hover { border-color: var(--teal-light); color: var(--teal-light); }
+
+  .mode-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--teal);
+    color: var(--white);
+    margin-bottom: 12px;
+  }
+
+
+    h1 { font-size: 22px; }
+    .container { padding: 0 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="eyebrow">Corso IA · Analisi del Testo</div>
+    <h1>Analizza un testo reale</h1>
+    <p class="subtitle">Scegli una categoria, incolla un testo vero, e confronta la classificazione secca con l'analisi approfondita.</p>
+  </header>
+
+  <div class="setup-banner" id="setupBanner">
+    <strong>Prima di iniziare: crea la tua chiave API gratuita</strong>
+    <ol class="setup-steps">
+      <li>Vai su <a href="https://console.mistral.ai" target="_blank">console.mistral.ai</a> e registrati con la tua email (gratis, nessuna carta richiesta).</li>
+      <li>Nel menu laterale cerca la voce <strong>"API Keys"</strong>.</li>
+      <li>Clicca su <strong>"Create new key"</strong>, dai un nome qualsiasi alla chiave (es. "corso-ia") e confermala.</li>
+      <li>Copia subito la chiave che appare: <strong>non potrai più vederla dopo aver lasciato la pagina.</strong></li>
+      <li>Incollala qui sotto e clicca "Salva chiave".</li>
+    </ol>
+    <input type="password" id="apiKeyInput" placeholder="Incolla qui la tua chiave API Mistral">
+    <button id="saveKeyBtn" style="margin-top:12px;">Salva chiave per questa sessione</button>
+    <p class="security-note">
+      <strong>Attenzione:</strong> la tua chiave resta solo in questo browser, sessione per sessione — non viene salvata altrove e non la vediamo noi.
+      Non condividerla con nessuno, non scriverla in chat, email o documenti condivisi: chi la ottiene può usarla a tuo nome.
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Categoria di testo</div>
+    <select id="categorySelect">
+      <option value="email">Email aziendale</option>
+      <option value="comunicato">Comunicato ufficiale</option>
+      <option value="chat">Messaggio di chat o WhatsApp</option>
+      <option value="recensione">Recensione online</option>
+      <option value="social">Post sui social media</option>
+      <option value="articolo">Articolo di giornale</option>
+      <option value="ambiguo">Testo ambiguo, ironico o doppio senso</option>
+      <option value="sanitario">Referto o testo sanitario</option>
+      <option value="automatico">Risposta di un programma automatico</option>
+      <option value="pubblicitario">Offerta commerciale o testo pubblicitario</option>
+      <option value="tecnico">Istruzione tecnica o manuale</option>
+      <option value="sindacale">Comunicato sindacale</option>
+      <option value="reclamo">Messaggio di reclamo</option>
+      <option value="ia">Testo generato da intelligenza artificiale</option>
+      <option value="diffida">Lettera formale o diffida</option>
+      <option value="generico">Testo generico (comando base)</option>
+    </select>
+
+    <div class="card-label">Testo da analizzare</div>
+    <textarea id="textInput" placeholder="Incolla qui un'email, un messaggio, una recensione o qualsiasi altro testo reale che vuoi analizzare..."></textarea>
+    <p class="hint">Usa un testo che hai davvero ricevuto. I testi reali danno risultati molto più interessanti di quelli inventati.</p>
+
+    <div class="or-divider"><span>oppure</span></div>
+
+    <div class="card-label">Carica uno o più screenshot</div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <div id="uploadPrompt">
+        <div class="upload-icon">📷</div>
+        <div>Clicca per scegliere una o più immagini</div>
+        <div class="upload-hint">screenshot di email, chat, post, recensioni — PNG o JPG, max 10MB ciascuna, fino a 8 immagini</div>
+      </div>
+      <div id="imageGrid" class="image-grid"></div>
+    </div>
+    <p class="hint" id="imageCountHint" style="display:none;"></p>
+
+    <button id="analyzeBtn">Analizza il testo</button>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Sto analizzando il testo...</div>
+  </div>
+
+  <div class="error" id="errorBox"></div>
+
+  <div class="results" id="results">
+    <div class="pass pass-1">
+      <div class="pass-header">PASSATA 1 — Classificazione secca</div>
+      <div class="pass-body" id="pass1Body"></div>
+    </div>
+    <div class="pass pass-2">
+      <div class="pass-header">PASSATA 2 — Analisi approfondita</div>
+      <div class="pass-body" id="pass2Body"></div>
+    </div>
+
+    <div class="self-check">
+      <div class="self-check-title">Prima di continuare — una domanda</div>
+      <p>Dove la risposta differisce dalla tua lettura? La differenza è perché il programma ha visto qualcosa che tu non hai visto, o perché non ha colto qualcosa che tu hai colto?</p>
+    </div>
+  </div>
+
+  <footer>Corso IA · Analisi del Testo · Materiale didattico</footer>
+</div>
+
+<script>
+const CATEGORY_PROMPTS = {
+  email: "specifico per email aziendale: c'è uno scopo nascosto? Il destinatario formale coincide con quello reale? I verbi usati come 'chiediamo', 'si prega', 'è necessario' cambiano il peso del messaggio?",
+  comunicato: "specifico per comunicato ufficiale: la terza persona impersonale nasconde il soggetto responsabile? Cosa non viene detto o viene minimizzato?",
+  chat: "specifico per messaggio di chat: c'è un secondo scopo non dichiarato, specialmente nel PS o nelle aggiunte finali? Emoji o punteggiatura cambiano il tono?",
+  recensione: "specifico per recensione online: il tono è coerente con il numero di stelle? Il sentiment verso il prodotto è diverso da quello verso il servizio o la spedizione?",
+  social: "specifico per post sui social: c'è uno scopo secondario di promozione personale o ricerca di visibilità? Gli hashtag rivelano il destinatario reale?",
+  articolo: "specifico per articolo di giornale: il titolo vuole informare o far cliccare? Il sommario conferma o ridimensiona il titolo? Distingui il sentiment del titolo da quello del testo.",
+  ambiguo: "specifico per testi ambigui o ironici: c'è un secondo significato nascosto? C'è ironia o sarcasmo? Spiega come lo capisci dal contesto complessivo, non dalle singole parole.",
+  sanitario: "specifico per testo sanitario: lo scopo è informare il paziente o documentare per i professionisti? Il destinatario dichiarato è il paziente ma chi è quello reale?",
+  automatico: "specifico per risposta automatica: il programma ha risposto davvero alla domanda o ha sviato? Quali formule linguistiche rivelano che non è stato scritto da un umano?",
+  pubblicitario: "specifico per testo pubblicitario: lo scopo dichiarato è informare, qual è quello reale? Quali parole specifiche creano l'emozione voluta?",
+  tecnico: "specifico per istruzione tecnica: lo scopo è solo guidare l'utente o c'è anche una funzione di tutela legale? Le parti di avvertenza hanno un tono diverso dal resto, perché?",
+  sindacale: "specifico per comunicato sindacale: ci sono destinatari multipli come lavoratori, direzione e opinione pubblica? Il tono cambia rivolgendosi a destinatari diversi?",
+  reclamo: "specifico per messaggio di reclamo: lo scopo è risolvere il problema, esprimere frustrazione o esercitare pressione? Il tono controllato nasconde un sentiment più forte?",
+  ia: "specifico per testo generato da IA: la struttura è troppo equilibrata, ogni punto ha lo stesso peso senza enfasi reale? C'è una voce personale riconoscibile o potrebbe essere stato scritto da chiunque?",
+  diffida: "specifico per lettera formale o diffida: c'è una minaccia implicita o un obiettivo non dichiarato? Il linguaggio giuridico serve a chiarire o a escludere interpretazioni?",
+  generico: "generico, valido per qualsiasi tipo di testo."
+};
+
+function buildPrompt(testo, categoriaHint) {
+  return "Sei un assistente che analizza testi in due passate distinte, in italiano.\n\n" +
+"PASSATA 1 - CLASSIFICAZIONE:\n" +
+"Classifica il testo seguente scegliendo una sola etichetta per ogni elemento. Nessuna spiegazione, solo le etichette:\n" +
+"SCOPO: informare / persuadere / richiedere / rassicurare / sfogare / avvertire\n" +
+"DESTINATARIO: professionale / personale / pubblico / specializzato / multiplo\n" +
+"TONO: caldo / neutro / freddo / assertivo / ironico\n" +
+"REGISTRO: molto formale / formale / semi-formale / informale / molto informale\n" +
+"SENTIMENT: positivo / negativo / neutro / misto\n\n" +
+"PASSATA 2 - ANALISI APPROFONDITA:\n" +
+"Analizza lo stesso testo in modo approfondito su questi elementi, con attenzione " + categoriaHint + "\n" +
+"1. Scopo - qual e lo scopo principale? C'e uno scopo secondario o nascosto? Lo scopo dichiarato e quello reale coincidono?\n" +
+"2. Destinatario - chi e il destinatario diretto? Ci sono destinatari impliciti o multipli?\n" +
+"3. Tono - qual e il tono? E coerente con il contenuto o lo gestisce diversamente?\n" +
+"4. Registro - qual e il livello di formalita?\n" +
+"5. Sentiment - positivo, negativo, neutro o misto? C'e ironia o sarcasmo?\n" +
+"Cita elementi concreti del testo per ogni punto.\n\n" +
+"Rispondi SOLO in formato JSON valido, senza markdown, senza backtick, esattamente in questa struttura:\n" +
+'{"passata1": "testo della classificazione secca", "passata2": "testo dell\'analisi approfondita"}\n\n' +
+"TESTO DA ANALIZZARE:\n\"\"\"\n" + testo + "\n\"\"\"";
+}
+
+const apiKeyInput = document.getElementById('apiKeyInput');
+const saveKeyBtn = document.getElementById('saveKeyBtn');
+const setupBanner = document.getElementById('setupBanner');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const textInput = document.getElementById('textInput');
+const categorySelect = document.getElementById('categorySelect');
+const loading = document.getElementById('loading');
+const errorBox = document.getElementById('errorBox');
+const results = document.getElementById('results');
+const pass1Body = document.getElementById('pass1Body');
+const pass2Body = document.getElementById('pass2Body');
+
+const uploadZone = document.getElementById('uploadZone');
+const imageInput = document.getElementById('imageInput');
+const uploadPrompt = document.getElementById('uploadPrompt');
+const imageGrid = document.getElementById('imageGrid');
+const imageCountHint = document.getElementById('imageCountHint');
+
+const MAX_IMAGES = 8;
+const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+
+// Ogni elemento: { base64, mime, dataUrl }
+let uploadedImages = [];
+
+function renderImageGrid() {
+  imageGrid.innerHTML = '';
+
+  if (uploadedImages.length === 0) {
+    imageGrid.classList.remove('visible');
+    uploadPrompt.style.display = 'block';
+    imageCountHint.style.display = 'none';
+    uploadZone.classList.remove('has-image');
+    return;
+  }
+
+  uploadPrompt.style.display = 'none';
+  uploadZone.classList.add('has-image');
+  imageGrid.classList.add('visible');
+
+  uploadedImages.forEach(function (img, idx) {
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+
+    const imgEl = document.createElement('img');
+    imgEl.src = img.dataUrl;
+    thumb.appendChild(imgEl);
+
+    const order = document.createElement('div');
+    order.className = 'thumb-order';
+    order.textContent = (idx + 1) + '/' + uploadedImages.length;
+    thumb.appendChild(order);
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'thumb-remove';
+    removeBtn.textContent = '\u00d7';
+    removeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      uploadedImages.splice(idx, 1);
+      renderImageGrid();
+    });
+    thumb.appendChild(removeBtn);
+
+    imageGrid.appendChild(thumb);
+  });
+
+  if (uploadedImages.length < MAX_IMAGES) {
+    const addTile = document.createElement('div');
+    addTile.className = 'add-more-tile';
+    addTile.textContent = '+ Aggiungi';
+    addTile.addEventListener('click', function (e) {
+      e.stopPropagation();
+      imageInput.click();
+    });
+    imageGrid.appendChild(addTile);
+  }
+
+  imageCountHint.style.display = 'block';
+  imageCountHint.textContent = uploadedImages.length + ' di ' + MAX_IMAGES + ' immagini caricate.' +
+    (uploadedImages.length > 1 ? ' Verranno analizzate insieme, nell\'ordine mostrato.' : '');
+}
+
+uploadZone.addEventListener('click', function (e) {
+  if (uploadedImages.length === 0) imageInput.click();
+});
+
+imageInput.addEventListener('change', function () {
+  const files = Array.from(imageInput.files || []);
+  if (!files.length) return;
+
+  const remaining = MAX_IMAGES - uploadedImages.length;
+  if (files.length > remaining) {
+    showError('Puoi caricare al massimo ' + MAX_IMAGES + ' immagini in totale. Ne ho prese ' + Math.max(remaining, 0) + ' e ignorato le altre.');
+  }
+  const toProcess = files.slice(0, remaining);
+
+  let pending = toProcess.length;
+  if (pending === 0) { imageInput.value = ''; return; }
+
+  toProcess.forEach(function (file) {
+    if (file.size > MAX_SIZE_BYTES) {
+      showError('"' + file.name + '" supera i 10MB ed e\' stata ignorata.');
+      pending--;
+      if (pending === 0) { imageInput.value = ''; renderImageGrid(); }
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const dataUrl = e.target.result;
+      const base64 = dataUrl.split(',')[1];
+      uploadedImages.push({ base64: base64, mime: file.type, dataUrl: dataUrl });
+      pending--;
+      if (pending === 0) {
+        imageInput.value = '';
+        renderImageGrid();
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
+let apiKey = '';
+try {
+  apiKey = sessionStorage.getItem('mistral_api_key') || '';
+} catch (e) {
+  apiKey = '';
+}
+
+if (apiKey) {
+  setupBanner.classList.add('hidden');
+}
+
+saveKeyBtn.addEventListener('click', function () {
+  const key = apiKeyInput.value.trim();
+  if (!key) {
+    alert('Incolla prima la chiave API.');
+    return;
+  }
+  apiKey = key;
+  try { sessionStorage.setItem('mistral_api_key', key); } catch (e) {}
+  setupBanner.classList.add('hidden');
+});
+
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.classList.add('visible');
+}
+
+function hideError() {
+  errorBox.classList.remove('visible');
+}
+
+analyzeBtn.addEventListener('click', async function () {
+  hideError();
+  results.classList.remove('visible');
+
+  if (!apiKey) {
+    setupBanner.classList.remove('hidden');
+    showError('Inserisci prima la tua chiave API Mistral nel box qui sopra.');
+    return;
+  }
+
+  const testo = textInput.value.trim();
+  const hasImages = uploadedImages.length > 0;
+
+  if (!testo && !hasImages) {
+    showError('Incolla un testo oppure carica almeno uno screenshot da analizzare.');
+    return;
+  }
+
+  const categoria = categorySelect.value;
+  const hint = CATEGORY_PROMPTS[categoria] || CATEGORY_PROMPTS.generico;
+
+  let promptText;
+  if (hasImages && testo) {
+    const plural = uploadedImages.length > 1 ? ('gli screenshot allegati (' + uploadedImages.length + ' immagini, da leggere in sequenza come un unico testo)') : 'lo screenshot allegato';
+    promptText = buildPrompt('(leggi il testo presente ' + plural + '; nota aggiuntiva dell\'utente: ' + testo + ')', hint);
+  } else if (hasImages) {
+    const plural = uploadedImages.length > 1 ? ('gli screenshot allegati (' + uploadedImages.length + ' immagini, da leggere in sequenza come un unico testo)') : 'lo screenshot allegato';
+    promptText = buildPrompt('(leggi il testo presente ' + plural + ' e usalo come testo da analizzare)', hint);
+  } else {
+    promptText = buildPrompt(testo, hint);
+  }
+
+  loading.classList.add('visible');
+  analyzeBtn.disabled = true;
+
+  try {
+    let userContent;
+    if (hasImages) {
+      userContent = [{ type: 'text', text: promptText }];
+      uploadedImages.forEach(function (img) {
+        userContent.push({ type: 'image_url', image_url: 'data:' + img.mime + ';base64,' + img.base64 });
+      });
+    } else {
+      userContent = promptText;
+    }
+
+    const modelToUse = 'mistral-small-latest';
+
+    const response = await fetch(
+      'https://api.mistral.ai/v1/chat/completions',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey
+        },
+        body: JSON.stringify({
+          model: modelToUse,
+          messages: [
+            { role: 'user', content: userContent }
+          ],
+          response_format: { type: 'json_object' }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      let errData = {};
+      try { errData = await response.json(); } catch (e) {}
+      const msg = (errData && errData.message) || (errData && errData.error && errData.error.message) || ('Errore HTTP ' + response.status);
+      throw new Error(msg);
+    }
+
+    const data = await response.json();
+
+    // Il campo "content" puo' essere una stringa semplice oppure un array di blocchi
+    // (succede con alcuni modelli vision). Normalizziamo sempre a stringa.
+    const rawContent = (data && data.choices && data.choices[0] && data.choices[0].message
+      && data.choices[0].message.content);
+
+    let rawText = '';
+    if (typeof rawContent === 'string') {
+      rawText = rawContent;
+    } else if (Array.isArray(rawContent)) {
+      rawText = rawContent
+        .map(function (block) {
+          if (typeof block === 'string') return block;
+          if (block && typeof block.text === 'string') return block.text;
+          return '';
+        })
+        .join('\n');
+    } else if (rawContent && typeof rawContent === 'object') {
+      rawText = JSON.stringify(rawContent);
+    }
+
+    let cleaned = rawText.trim();
+    cleaned = cleaned.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '');
+
+    // Funzione di sicurezza: se un campo e' un oggetto invece di una stringa,
+    // lo trasforma in testo leggibile invece di mostrare [object Object]
+    function toDisplayText(value) {
+      if (value === null || value === undefined) return '';
+      if (typeof value === 'string') return value;
+      if (Array.isArray(value)) return value.map(toDisplayText).join('\n');
+      if (typeof value === 'object') {
+        return Object.keys(value)
+          .map(function (k) { return k + ': ' + toDisplayText(value[k]); })
+          .join('\n');
+      }
+      return String(value);
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch (e) {
+      // Se il JSON non e' parsabile, mostriamo il testo grezzo come fallback
+      // cosi' almeno lo studente vede qualcosa di leggibile invece di un errore secco
+      pass1Body.textContent = cleaned || '(risposta vuota)';
+      pass2Body.textContent = '(la risposta non era nel formato JSON previsto — vedi sopra il testo completo)';
+      results.classList.add('visible');
+      return;
+    }
+
+    pass1Body.textContent = toDisplayText(parsed.passata1) || '(nessuna risposta)';
+    pass2Body.textContent = toDisplayText(parsed.passata2) || '(nessuna risposta)';
+    results.classList.add('visible');
+
+  } catch (err) {
+    let msg = (err && err.message) || 'Errore imprevisto durante l\'analisi.';
+    if (msg.indexOf('Unauthorized') !== -1 || msg.indexOf('401') !== -1 || msg.toLowerCase().indexOf('invalid') !== -1) {
+      msg = 'La chiave API non e\' valida. Controllala su console.mistral.ai e incollala di nuovo.';
+      setupBanner.classList.remove('hidden');
+    }
+    showError(msg);
+  } finally {
+    loading.classList.remove('visible');
+    analyzeBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
