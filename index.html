@@ -179,6 +179,39 @@
 
   .pass-body strong { color: var(--amber); }
 
+  .pass-body table.classify-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: normal;
+    font-size: 14px;
+  }
+
+  .pass-body table.classify-table th,
+  .pass-body table.classify-table td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .pass-body table.classify-table th {
+    color: var(--teal-light);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    width: 34%;
+  }
+
+  .pass-body table.classify-table td {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .pass-body table.classify-table tr:last-child th,
+  .pass-body table.classify-table tr:last-child td {
+    border-bottom: none;
+  }
+
   .loading {
     display: none;
     text-align: center;
@@ -545,7 +578,7 @@ const CATEGORY_PROMPTS = {
 function buildPrompt(testo, categoriaHint) {
   return "Sei un assistente che analizza testi in due passate distinte, in italiano.\n\n" +
 "PASSATA 1 - CLASSIFICAZIONE:\n" +
-"Classifica il testo seguente scegliendo una sola etichetta per ogni elemento. Nessuna spiegazione, solo le etichette:\n" +
+"Classifica il testo seguente scegliendo una sola etichetta per ogni elemento (una parola o poche parole, senza spiegazioni):\n" +
 "SCOPO: informare / persuadere / richiedere / rassicurare / sfogare / avvertire\n" +
 "DESTINATARIO: professionale / personale / pubblico / specializzato / multiplo\n" +
 "TONO: caldo / neutro / freddo / assertivo / ironico\n" +
@@ -553,14 +586,14 @@ function buildPrompt(testo, categoriaHint) {
 "SENTIMENT: positivo / negativo / neutro / misto\n\n" +
 "PASSATA 2 - ANALISI APPROFONDITA:\n" +
 "Analizza lo stesso testo in modo approfondito su questi elementi, con attenzione " + categoriaHint + "\n" +
-"1. Scopo - qual e lo scopo principale? C'e uno scopo secondario o nascosto? Lo scopo dichiarato e quello reale coincidono?\n" +
-"2. Destinatario - chi e il destinatario diretto? Ci sono destinatari impliciti o multipli?\n" +
-"3. Tono - qual e il tono? E coerente con il contenuto o lo gestisce diversamente?\n" +
-"4. Registro - qual e il livello di formalita?\n" +
-"5. Sentiment - positivo, negativo, neutro o misto? C'e ironia o sarcasmo?\n" +
+"1. Scopo - qual è lo scopo principale? C'è uno scopo secondario o nascosto? Lo scopo dichiarato e quello reale coincidono?\n" +
+"2. Destinatario - chi è il destinatario diretto? Ci sono destinatari impliciti o multipli?\n" +
+"3. Tono - qual è il tono? È coerente con il contenuto o lo gestisce diversamente?\n" +
+"4. Registro - qual è il livello di formalità?\n" +
+"5. Sentiment - positivo, negativo, neutro o misto? C'è ironia o sarcasmo?\n" +
 "Cita elementi concreti del testo per ogni punto.\n\n" +
 "Rispondi SOLO in formato JSON valido, senza markdown, senza backtick, esattamente in questa struttura:\n" +
-'{"passata1": "testo della classificazione secca", "passata2": "testo dell\'analisi approfondita"}\n\n' +
+'{"passata1": {"scopo": "...", "destinatario": "...", "tono": "...", "registro": "...", "sentiment": "..."}, "passata2": "testo dell\'analisi approfondita"}\n\n' +
 "TESTO DA ANALIZZARE:\n\"\"\"\n" + testo + "\n\"\"\"";
 }
 
@@ -792,7 +825,7 @@ analyzeBtn.addEventListener('click', async function () {
 
     const data = await response.json();
 
-    // Il campo "content" puo' essere una stringa semplice oppure un array di blocchi
+    // Il campo "content" può essere una stringa semplice oppure un array di blocchi
     // (succede con alcuni modelli vision). Normalizziamo sempre a stringa.
     const rawContent = (data && data.choices && data.choices[0] && data.choices[0].message
       && data.choices[0].message.content);
@@ -815,7 +848,7 @@ analyzeBtn.addEventListener('click', async function () {
     let cleaned = rawText.trim();
     cleaned = cleaned.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '');
 
-    // Funzione di sicurezza: se un campo e' un oggetto invece di una stringa,
+    // Funzione di sicurezza: se un campo è un oggetto invece di una stringa,
     // lo trasforma in testo leggibile invece di mostrare [object Object]
     function toDisplayText(value) {
       if (value === null || value === undefined) return '';
@@ -829,19 +862,59 @@ analyzeBtn.addEventListener('click', async function () {
       return String(value);
     }
 
+    const FIELD_LABELS = {
+      scopo: 'Scopo',
+      destinatario: 'Destinatario',
+      tono: 'Tono',
+      registro: 'Registro',
+      sentiment: 'Sentiment'
+    };
+    const FIELD_ORDER = ['scopo', 'destinatario', 'tono', 'registro', 'sentiment'];
+
+    // Costruisce una tabella HTML se passata1 è un oggetto con i campi attesi,
+    // altrimenti torna null (chi chiama far\u00e0 il fallback a testo semplice)
+    function buildClassifyTable(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+      const keys = Object.keys(value).filter(function (k) { return value[k]; });
+      if (keys.length === 0) return null;
+
+      const orderedKeys = FIELD_ORDER.filter(function (k) { return keys.indexOf(k) !== -1; })
+        .concat(keys.filter(function (k) { return FIELD_ORDER.indexOf(k) === -1; }));
+
+      const table = document.createElement('table');
+      table.className = 'classify-table';
+      orderedKeys.forEach(function (k) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = FIELD_LABELS[k] || k;
+        const td = document.createElement('td');
+        td.textContent = toDisplayText(value[k]);
+        tr.appendChild(th);
+        tr.appendChild(td);
+        table.appendChild(tr);
+      });
+      return table;
+    }
+
     let parsed;
     try {
       parsed = JSON.parse(cleaned);
     } catch (e) {
-      // Se il JSON non e' parsabile, mostriamo il testo grezzo come fallback
-      // cosi' almeno lo studente vede qualcosa di leggibile invece di un errore secco
+      // Se il JSON non è parsabile, mostriamo il testo grezzo come fallback
+      // così almeno lo studente vede qualcosa di leggibile invece di un errore secco
       pass1Body.textContent = cleaned || '(risposta vuota)';
       pass2Body.textContent = '(la risposta non era nel formato JSON previsto — vedi sopra il testo completo)';
       results.classList.add('visible');
       return;
     }
 
-    pass1Body.textContent = toDisplayText(parsed.passata1) || '(nessuna risposta)';
+    pass1Body.innerHTML = '';
+    const table = buildClassifyTable(parsed.passata1);
+    if (table) {
+      pass1Body.appendChild(table);
+    } else {
+      pass1Body.textContent = toDisplayText(parsed.passata1) || '(nessuna risposta)';
+    }
     pass2Body.textContent = toDisplayText(parsed.passata2) || '(nessuna risposta)';
     results.classList.add('visible');
 
